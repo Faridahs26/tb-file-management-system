@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TB File Management System</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f1f4f8;
+  color: #20334d;
+}
+
+header {
+  background: #102b46;
+  color: white;
+  text-align: center;
+  padding: 35px 15px;
+  border-bottom: 4px solid #c5a059;
+}
+
+header h1 {
+  font-size: 25px;
+  margin: 15px 0 8px;
+}
+
+header p {
+  font-size: 13px;
+  letter-spacing: 1.5px;
+}
+
+main {
+  max-width: 1000px;
+  margin: auto;
+  padding: 25px 18px;
+}
+
+h2 {
+  text-align: center;
+  font-size: 19px;
+}
+
+input {
+  width: 100%;
+  padding: 15px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 16px;
+  margin: 15px 0;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns:
+  repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.file {
+  background: white;
+  border: 1px solid #dce3eb;
+  border-left: 4px solid #c5a059;
+  padding: 20px;
+  border-radius: 8px;
+  cursor: pointer;
+  text-align: left;
+  font-size: 15px;
+  color: #102b46;
+}
+
+.file:hover {
+  background: #e6edf5;
+}
+
+.panel {
+  background: white;
+  padding: 25px;
+  border-radius: 12px;
+  box-shadow: 0 3px 12px #00000012;
+}
+
+label {
+  display: block;
+  font-size: 13px;
+  color: #64748b;
+  margin-top: 20px;
+}
+
+.value {
+  font-size: 21px;
+  font-weight: bold;
+  padding: 12px 0;
+  border-bottom: 1px solid #ddd;
+}
+
+.action {
+  background: #102b46;
+  color: white;
+  padding: 15px;
+  border: none;
+  border-radius: 8px;
+  width: 100%;
+  margin-top: 20px;
+  cursor: pointer;
+  font-size: 15px;
+}
+
+.back {
+  border: none;
+  background: transparent;
+  color: #102b46;
+  cursor: pointer;
+  padding: 10px 0;
+}
+
+.notice {
+  text-align: center;
+  font-size: 12px;
+  color: #64748b;
+}
+
+footer {
+  text-align: center;
+  padding: 25px;
+  color: #64748b;
+  font-size: 12px;
+}
+
+[hidden] {
+  display: none !important;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>TB FILE MANAGEMENT SYSTEM</h1>
+  <p>JABATAN KESIHATAN NEGERI KEDAH</p>
+</header>
+
+<main>
+
+<section id="home">
+
+  <h2>SENARAI FAIL UNIT TB / KUSTA</h2>
+
+  <p class="notice">
+    PROTOTAIP - DATA CONTOH SAHAJA
+  </p>
+
+  <input id="search"
+    placeholder="Cari nama fail..."
+    oninput="showFiles()">
+
+  <div class="grid" id="fileList"></div>
+
+  <button class="action" onclick="historyPage()">
+    SEMAK TEMPAHAN SAYA
+  </button>
+
+</section>
+
+<section id="details" hidden>
+
+  <button class="back" onclick="goHome()">
+    &larr; Kembali ke senarai fail
+  </button>
+
+  <div class="panel">
+
+    <h2 id="fileTitle"></h2>
+
+    <label>ASAS NO. FAIL</label>
+    <div class="value" id="fileCode"></div>
+
+    <label>JILID (JLD.) TERKINI</label>
+    <div class="value" id="volume"></div>
+
+    <label>NO. SURAT SETERUSNYA</label>
+    <div class="value" id="nextNumber"></div>
+
+    <button class="action" onclick="book()">
+      TEMPAH NOMBOR SURAT
+    </button>
+
+  </div>
+
+</section>
+
+<section id="confirmation" hidden>
+
+  <div class="panel">
+    <h2 id="confirmTitle"></h2>
+    <p id="confirmText"></p>
+
+    <button class="action" onclick="goHome()">
+      KEMBALI KE HALAMAN UTAMA
+    </button>
+  </div>
+
+</section>
+
+</main>
+
+<footer>
+  Unit TB / Kusta<br>
+  Jabatan Kesihatan Negeri Kedah
+</footer>
+
+<script>
+
+const files = Array.from(
+  {length: 27},
+  (_, i) => ({
+    name: "Fail Contoh " + (i + 1),
+    code: "DEMO " + (i + 1),
+    volume: 1,
+    next: 1
+  })
+);
+
+let selected = null;
+let bookings = [];
+
+function showFiles() {
+  const search = document
+    .getElementById("search")
+    .value.toLowerCase();
+
+  const list = document
+    .getElementById("fileList");
+
+  list.innerHTML = "";
+
+  files.forEach((file, index) => {
+    if (file.name.toLowerCase().includes(search)) {
+      const button = document.createElement("button");
+      button.className = "file";
+      button.textContent = file.name;
+      button.onclick = () => openFile(index);
+      list.appendChild(button);
+    }
+  });
+}
+
+function page(id) {
+  ["home", "details", "confirmation"]
+    .forEach(name => {
+      document.getElementById(name).hidden =
+        name !== id;
+    });
+  window.scrollTo(0, 0);
+}
+
+function openFile(index) {
+  selected = index;
+  const file = files[index];
+
+  document.getElementById("fileTitle")
+    .textContent = file.name;
+
+  document.getElementById("fileCode")
+    .textContent = file.code;
+
+  document.getElementById("volume")
+    .textContent = file.volume;
+
+  document.getElementById("nextNumber")
+    .textContent = "(" + file.next + ")";
+
+  page("details");
+}
+
+function book() {
+  if (selected === null) return;
+
+  const file = files[selected];
+
+  const reference = file.code +
+    " Jld. " + file.volume +
+    " (" + file.next + ")";
+
+  bookings.push(reference);
+  file.next++;
+  selected = null;
+
+  document.getElementById("confirmTitle")
+    .textContent = "SIMULASI TEMPAHAN BERJAYA";
+
+  document.getElementById("confirmText")
+    .textContent = reference;
+
+  page("confirmation");
+}
+
+function historyPage() {
+  document.getElementById("confirmTitle")
+    .textContent = "REKOD TEMPAHAN DEMO";
+
+  document.getElementById("confirmText")
+    .textContent = bookings.length
+      ? bookings.join(" | ")
+      : "Tiada rekod tempahan.";
+
+  page("confirmation");
+}
+
+function goHome() {
+  selected = null;
+  page("home");
+  showFiles();
+}
+
+showFiles();
+
+</script>
+
+</body>
+</html>
