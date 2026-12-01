@@ -4,322 +4,196 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>TB File Management System</title>
-
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-* {
-  box-sizing: border-box;
-}
-
+* { box-sizing: border-box; }
 body {
   margin: 0;
   font-family: Arial, sans-serif;
-  background: #f1f4f8;
-  color: #20334d;
+  background: #f4f6f8;
+  color: #243044;
 }
-
 header {
-  background: #102b46;
+  background: #182b40;
   color: white;
   text-align: center;
   padding: 35px 15px;
-  border-bottom: 4px solid #c5a059;
+  border-bottom: 4px solid #b89b60;
 }
-
-header h1 {
-  font-size: 25px;
-  margin: 15px 0 8px;
-}
-
-header p {
-  font-size: 13px;
-  letter-spacing: 1.5px;
-}
-
-main {
-  max-width: 1000px;
-  margin: auto;
-  padding: 25px 18px;
-}
-
-h2 {
-  text-align: center;
-  font-size: 19px;
-}
-
-input {
-  width: 100%;
-  padding: 15px;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  font-size: 16px;
-  margin: 15px 0;
-}
-
-.grid {
-  display: grid;
-  grid-template-columns:
-  repeat(auto-fit, minmax(240px, 1fr));
-  gap: 12px;
-}
-
-.file {
-  background: white;
-  border: 1px solid #dce3eb;
-  border-left: 4px solid #c5a059;
-  padding: 20px;
-  border-radius: 8px;
-  cursor: pointer;
-  text-align: left;
-  font-size: 15px;
-  color: #102b46;
-}
-
-.file:hover {
-  background: #e6edf5;
-}
-
+h1 { font-size: 24px; margin: 10px 0; }
+header p { font-size: 13px; letter-spacing: 2px; }
+main { max-width: 1100px; margin: auto; padding: 25px; }
 .panel {
   background: white;
   padding: 25px;
   border-radius: 12px;
-  box-shadow: 0 3px 12px #00000012;
+  max-width: 420px;
+  margin: 30px auto;
+  box-shadow: 0 4px 20px #00000010;
 }
-
-label {
-  display: block;
-  font-size: 13px;
-  color: #64748b;
-  margin-top: 20px;
-}
-
-.value {
-  font-size: 21px;
-  font-weight: bold;
-  padding: 12px 0;
-  border-bottom: 1px solid #ddd;
-}
-
-.action {
-  background: #102b46;
-  color: white;
-  padding: 15px;
-  border: none;
-  border-radius: 8px;
+input, button {
   width: 100%;
-  margin-top: 20px;
-  cursor: pointer;
+  padding: 13px;
+  margin: 8px 0;
+  border-radius: 6px;
   font-size: 15px;
 }
-
-.back {
-  border: none;
-  background: transparent;
-  color: #102b46;
+input { border: 1px solid #ccd2da; }
+button {
+  background: #182b40;
+  color: white;
+  border: 0;
   cursor: pointer;
-  padding: 10px 0;
 }
-
-.notice {
-  text-align: center;
-  font-size: 12px;
-  color: #64748b;
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
 }
-
-footer {
-  text-align: center;
-  padding: 25px;
-  color: #64748b;
-  font-size: 12px;
+.file {
+  background: white;
+  color: #182b40;
+  text-align: left;
+  border-left: 4px solid #b89b60;
+  padding: 20px;
 }
-
-[hidden] {
-  display: none !important;
-}
+.hidden { display: none; }
+.notice { text-align: center; color: #687383; font-size: 12px; }
+#message { color: #a33131; overflow-wrap: anywhere; }
+footer { text-align: center; padding: 25px; font-size: 12px; color: #687383; }
 </style>
 </head>
-
 <body>
 
 <header>
-  <h1>TB FILE MANAGEMENT SYSTEM</h1>
-  <p>JABATAN KESIHATAN NEGERI KEDAH</p>
+<h1>TB FILE MANAGEMENT SYSTEM</h1>
+<p>JABATAN KESIHATAN NEGERI KEDAH</p>
 </header>
 
 <main>
+<p class="notice">PROTOTAIP — DATA CONTOH SAHAJA</p>
 
-<section id="home">
-
-  <h2>SENARAI FAIL UNIT TB / KUSTA</h2>
-
-  <p class="notice">
-    PROTOTAIP - DATA CONTOH SAHAJA
-  </p>
-
-  <input id="search"
-    placeholder="Cari nama fail..."
-    oninput="showFiles()">
-
-  <div class="grid" id="fileList"></div>
-
-  <button class="action" onclick="historyPage()">
-    SEMAK TEMPAHAN SAYA
-  </button>
-
+<section id="login" class="panel">
+<h2>Log Masuk</h2>
+<form id="loginForm">
+<input id="email" type="email" placeholder="Alamat e-mel" required>
+<input id="password" type="password" placeholder="Kata laluan" required>
+<button type="submit">Log Masuk</button>
+</form>
 </section>
 
-<section id="details" hidden>
+<p id="message" role="status"></p>
 
-  <button class="back" onclick="goHome()">
-    &larr; Kembali ke senarai fail
-  </button>
-
-  <div class="panel">
-
-    <h2 id="fileTitle"></h2>
-
-    <label>ASAS NO. FAIL</label>
-    <div class="value" id="fileCode"></div>
-
-    <label>JILID (JLD.) TERKINI</label>
-    <div class="value" id="volume"></div>
-
-    <label>NO. SURAT SETERUSNYA</label>
-    <div class="value" id="nextNumber"></div>
-
-    <button class="action" onclick="book()">
-      TEMPAH NOMBOR SURAT
-    </button>
-
-  </div>
-
+<section id="dashboard" class="hidden">
+<h2 style="text-align:center">SENARAI FAIL UNIT TB / KUSTA</h2>
+<input id="search" placeholder="Cari nama atau nombor fail...">
+<div id="fileList" class="grid"></div>
+<button id="logout">Log Keluar</button>
 </section>
 
-<section id="confirmation" hidden>
-
-  <div class="panel">
-    <h2 id="confirmTitle"></h2>
-    <p id="confirmText"></p>
-
-    <button class="action" onclick="goHome()">
-      KEMBALI KE HALAMAN UTAMA
-    </button>
-  </div>
-
+<section id="details" class="panel hidden">
+<h2 id="fileName"></h2>
+<label>Asas No. Fail</label>
+<input id="fileCode" readonly>
+<label>Jilid (Jld.) Terkini</label>
+<input id="volume" readonly>
+<label>No. Surat Seterusnya</label>
+<input id="nextNumber" readonly>
+<button disabled style="opacity:0.5">Tempahan belum diaktifkan</button>
+<button id="back">Kembali ke Senarai Fail</button>
 </section>
-
 </main>
 
-<footer>
-  Unit TB / Kusta<br>
-  Jabatan Kesihatan Negeri Kedah
-</footer>
+<footer>TB FILE MANAGEMENT SYSTEM | JKN KEDAH</footer>
 
 <script>
+const SUPABASE_URL = "https://sstseckxtqbpqwiblwpl.supabase.co";
+const SUPABASE_KEY = "sb_publishable_6rEIrOmxj9woPJYUMdESLw_67nbFk0l";
 
-const files = Array.from(
-  {length: 27},
-  (_, i) => ({
-    name: "Fail Contoh " + (i + 1),
-    code: "DEMO " + (i + 1),
-    volume: 1,
-    next: 1
-  })
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
 );
 
-let selected = null;
-let bookings = [];
+const el = id => document.getElementById(id);
+let files = [];
 
-function showFiles() {
-  const search = document
-    .getElementById("search")
-    .value.toLowerCase();
-
-  const list = document
-    .getElementById("fileList");
-
-  list.innerHTML = "";
-
-  files.forEach((file, index) => {
-    if (file.name.toLowerCase().includes(search)) {
-      const button = document.createElement("button");
-      button.className = "file";
-      button.textContent = file.name;
-      button.onclick = () => openFile(index);
-      list.appendChild(button);
-    }
+function show(page) {
+  ["login", "dashboard", "details"].forEach(id => {
+    el(id).classList.toggle("hidden", id !== page);
   });
 }
 
-function page(id) {
-  ["home", "details", "confirmation"]
-    .forEach(name => {
-      document.getElementById(name).hidden =
-        name !== id;
-    });
-  window.scrollTo(0, 0);
+el("loginForm").onsubmit = async event => {
+  event.preventDefault();
+  el("message").textContent = "Sedang log masuk...";
+  const { error } = await db.auth.signInWithPassword({
+    email: el("email").value,
+    password: el("password").value
+  });
+  el("password").value = "";
+  if (error) {
+    el("message").textContent = error.message;
+    return;
+  }
+  await loadFiles();
+};
+
+async function loadFiles() {
+  show("dashboard");
+  el("message").textContent = "Memuatkan senarai fail...";
+  const { data, error } = await db
+    .from("files")
+    .select("id,file_name,file_code,volume,next_number")
+    .eq("active", true)
+    .order("id");
+
+  if (error) {
+    el("message").textContent = error.message;
+    return;
+  }
+
+  files = data || [];
+  el("message").textContent = files.length + " fail dijumpai";
+  renderFiles();
 }
 
-function openFile(index) {
-  selected = index;
-  const file = files[index];
+function renderFiles() {
+  const search = el("search").value.toLowerCase();
+  el("fileList").replaceChildren();
 
-  document.getElementById("fileTitle")
-    .textContent = file.name;
-
-  document.getElementById("fileCode")
-    .textContent = file.code;
-
-  document.getElementById("volume")
-    .textContent = file.volume;
-
-  document.getElementById("nextNumber")
-    .textContent = "(" + file.next + ")";
-
-  page("details");
+  files.filter(f =>
+    (f.file_name + " " + f.file_code)
+      .toLowerCase().includes(search)
+  ).forEach(f => {
+    const button = document.createElement("button");
+    button.className = "file";
+    button.textContent = f.file_name;
+    button.onclick = () => {
+      el("fileName").textContent = f.file_name;
+      el("fileCode").value = f.file_code;
+      el("volume").value = f.volume;
+      el("nextNumber").value = f.next_number;
+      show("details");
+    };
+    el("fileList").appendChild(button);
+  });
 }
 
-function book() {
-  if (selected === null) return;
+el("search").oninput = renderFiles;
+el("back").onclick = () => show("dashboard");
 
-  const file = files[selected];
+el("logout").onclick = async () => {
+  await db.auth.signOut();
+  files = [];
+  el("fileList").replaceChildren();
+  el("message").textContent = "";
+  show("login");
+};
 
-  const reference = file.code +
-    " Jld. " + file.volume +
-    " (" + file.next + ")";
-
-  bookings.push(reference);
-  file.next++;
-  selected = null;
-
-  document.getElementById("confirmTitle")
-    .textContent = "SIMULASI TEMPAHAN BERJAYA";
-
-  document.getElementById("confirmText")
-    .textContent = reference;
-
-  page("confirmation");
-}
-
-function historyPage() {
-  document.getElementById("confirmTitle")
-    .textContent = "REKOD TEMPAHAN DEMO";
-
-  document.getElementById("confirmText")
-    .textContent = bookings.length
-      ? bookings.join(" | ")
-      : "Tiada rekod tempahan.";
-
-  page("confirmation");
-}
-
-function goHome() {
-  selected = null;
-  page("home");
-  showFiles();
-}
-
-showFiles();
-
+db.auth.getSession().then(({data}) => {
+  if (data.session) loadFiles();
+});
 </script>
 
 </body>
