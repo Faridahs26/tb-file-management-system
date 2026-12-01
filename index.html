@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>TB File Management System</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
 * { box-sizing: border-box; }
 body {
@@ -27,88 +28,185 @@ main { max-width: 1100px; margin: auto; padding: 25px; }
   background: white;
   padding: 25px;
   border-radius: 12px;
-  max-width: 420px;
-  margin: 30px auto;
-  box-shadow: 0 4px 20px #00000010;
+  box-shadow: 0 3px 15px #0000000d;
 }
-input, button {
+h2 { text-align: center; font-size: 20px; }
+input {
   width: 100%;
   padding: 13px;
-  margin: 8px 0;
+  margin: 8px 0 16px;
+  border: 1px solid #d6dce3;
   border-radius: 6px;
   font-size: 15px;
 }
-input { border: 1px solid #ccd2da; }
 button {
+  padding: 13px;
+  border: none;
+  border-radius: 6px;
   background: #182b40;
   color: white;
-  border: 0;
   cursor: pointer;
+  font-size: 14px;
 }
+button:disabled { opacity: .5; cursor: wait; }
+.gold { background: #96783e; }
+.full { width: 100%; margin-top: 10px; }
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
 }
 .file {
-  background: white;
-  color: #182b40;
-  text-align: left;
+  background: #f8f9fb;
+  color: #243044;
   border-left: 4px solid #b89b60;
-  padding: 20px;
+  min-height: 75px;
+  text-align: left;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
-.hidden { display: none; }
-.notice { text-align: center; color: #687383; font-size: 12px; }
-#message { color: #a33131; overflow-wrap: anywhere; }
-footer { text-align: center; padding: 25px; font-size: 12px; color: #687383; }
+.file:hover { background: #e8edf3; }
+.form-box { max-width: 420px; margin: 25px auto; }
+.toolbar {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.notice {
+  text-align: center;
+  color: #806a42;
+  font-size: 12px;
+  margin-bottom: 20px;
+}
+.message {
+  white-space: pre-wrap;
+  text-align: center;
+  margin: 15px 0;
+}
+.record {
+  padding: 15px;
+  margin-bottom: 10px;
+  border-left: 4px solid #b89b60;
+  background: #f4f6f8;
+  overflow-wrap: anywhere;
+}
+footer {
+  text-align: center;
+  color: #77818e;
+  padding: 25px;
+  font-size: 12px;
+}
+[hidden] { display: none !important; }
+@media(max-width: 800px) {
+  .grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media(max-width: 480px) {
+  main { padding: 12px; }
+  .panel { padding: 16px; }
+  .grid { grid-template-columns: 1fr; }
+  h1 { font-size: 20px; }
+}
 </style>
 </head>
+
 <body>
 
 <header>
-<h1>TB FILE MANAGEMENT SYSTEM</h1>
-<p>JABATAN KESIHATAN NEGERI KEDAH</p>
+  <h1>TB FILE MANAGEMENT SYSTEM</h1>
+  <p>JABATAN KESIHATAN NEGERI KEDAH</p>
 </header>
 
 <main>
-<p class="notice">PROTOTAIP — DATA CONTOH SAHAJA</p>
 
-<section id="login" class="panel">
-<h2>Log Masuk</h2>
-<form id="loginForm">
-<input id="email" type="email" placeholder="Alamat e-mel" required>
-<input id="password" type="password" placeholder="Kata laluan" required>
-<button type="submit">Log Masuk</button>
-</form>
+<div class="notice">PROTOTAIP — DATA CONTOH SAHAJA</div>
+
+<section id="loginPage" class="panel form-box">
+  <h2>Log Masuk</h2>
+  <form id="loginForm">
+    <label>Emel</label>
+    <input id="email" type="email" required autocomplete="username">
+    <label>Kata Laluan</label>
+    <input id="password" type="password" required autocomplete="current-password">
+    <button id="loginBtn" class="full" type="submit">Log Masuk</button>
+  </form>
+  <div id="loginMessage" class="message"></div>
 </section>
 
-<p id="message" role="status"></p>
+<section id="appPage" hidden>
 
-<section id="dashboard" class="hidden">
-<h2 style="text-align:center">SENARAI FAIL UNIT TB / KUSTA</h2>
-<input id="search" placeholder="Cari nama atau nombor fail...">
-<div id="fileList" class="grid"></div>
-<button id="logout">Log Keluar</button>
+  <div class="toolbar">
+    <button id="historyBtn">Semak Tempahan Saya</button>
+    <button id="logoutBtn">Log Keluar</button>
+  </div>
+
+  <div id="listPage" class="panel">
+    <h2>SENARAI FAIL UNIT TB / KUSTA</h2>
+    <input id="search" placeholder="Cari nama atau nombor fail...">
+    <p id="fileCount"></p>
+    <div id="fileList" class="grid"></div>
+  </div>
+
+  <div id="detailPage" class="panel form-box" hidden>
+    <h2 id="fileTitle"></h2>
+
+    <label>Asas No. Fail</label>
+    <input id="fileCode" readonly>
+
+    <label>Jilid (Jld.) Terkini</label>
+    <input id="fileVolume" readonly>
+
+    <label>No. Surat Seterusnya</label>
+    <input id="nextNumber" readonly>
+
+    <button id="bookBtn" class="full gold">
+      Tempah Nombor Surat
+    </button>
+
+    <button id="backBtn" class="full">
+      Kembali ke Senarai Fail
+    </button>
+    <div id="bookingMessage" class="message"></div>
+  </div>
+
+  <div id="successPage" class="panel form-box" hidden>
+    <h2>✓ TEMPAHAN BERJAYA</h2>
+    <p style="text-align:center">Nombor surat anda:</p>
+    <h2 id="confirmedNumber"></h2>
+    <p style="text-align:center">
+      Sila gunakan nombor surat yang telah disahkan.
+    </p>
+    <button id="successBack" class="full">
+      Kembali ke Senarai Fail
+    </button>
+  </div>
+
+  <div id="historyPage" class="panel" hidden>
+    <h2>SEMAK TEMPAHAN SAYA</h2>
+    <div id="historyList"></div>
+    <button id="historyBack" class="full">
+      Kembali ke Senarai Fail
+    </button>
+  </div>
+
+  <div id="appMessage" class="message"></div>
+
 </section>
 
-<section id="details" class="panel hidden">
-<h2 id="fileName"></h2>
-<label>Asas No. Fail</label>
-<input id="fileCode" readonly>
-<label>Jilid (Jld.) Terkini</label>
-<input id="volume" readonly>
-<label>No. Surat Seterusnya</label>
-<input id="nextNumber" readonly>
-<button disabled style="opacity:0.5">Tempahan belum diaktifkan</button>
-<button id="back">Kembali ke Senarai Fail</button>
-</section>
 </main>
 
-<footer>TB FILE MANAGEMENT SYSTEM | JKN KEDAH</footer>
+<footer>
+  Unit TB / Kusta | Jabatan Kesihatan Negeri Kedah
+</footer>
 
 <script>
-const SUPABASE_URL = "https://sstseckxtqbpqwiblwpl.supabase.co";
-const SUPABASE_KEY = "sb_publishable_6rEIrOmxj9woPJYUMdESLw_67nbFk0l";
+
+const SUPABASE_URL =
+  "https://sstseckxtqbpqwiblwpl.supabase.co";
+
+const SUPABASE_KEY =
+  "sb_publishable_6rEIrOmxj9woPJYUMdESLw_67nbFk0l";
 
 const db = window.supabase.createClient(
   SUPABASE_URL,
@@ -116,85 +214,252 @@ const db = window.supabase.createClient(
 );
 
 const el = id => document.getElementById(id);
-let files = [];
 
-function show(page) {
-  ["login", "dashboard", "details"].forEach(id => {
-    el(id).classList.toggle("hidden", id !== page);
-  });
+let files = [];
+let selectedFile = null;
+let currentUser = null;
+let bookingInProgress = false;
+
+function showPage(page) {
+  ["listPage", "detailPage", "successPage", "historyPage"]
+    .forEach(id => el(id).hidden = id !== page);
 }
 
-el("loginForm").onsubmit = async event => {
+async function login(event) {
   event.preventDefault();
-  el("message").textContent = "Sedang log masuk...";
-  const { error } = await db.auth.signInWithPassword({
-    email: el("email").value,
-    password: el("password").value
-  });
-  el("password").value = "";
-  if (error) {
-    el("message").textContent = error.message;
-    return;
+  el("loginBtn").disabled = true;
+  el("loginMessage").textContent = "Sedang log masuk...";
+
+  try {
+    const { data, error } =
+      await db.auth.signInWithPassword({
+        email: el("email").value.trim(),
+        password: el("password").value
+      });
+
+    if (error) throw error;
+
+    currentUser = data.user;
+    el("password").value = "";
+    await openApp();
+
+  } catch (error) {
+    el("loginMessage").textContent =
+      "Log masuk gagal: " + error.message;
+  } finally {
+    el("loginBtn").disabled = false;
   }
+}
+
+async function openApp() {
+  el("loginPage").hidden = true;
+  el("appPage").hidden = false;
+  showPage("listPage");
   await loadFiles();
-};
+}
 
 async function loadFiles() {
-  show("dashboard");
-  el("message").textContent = "Memuatkan senarai fail...";
+  el("appMessage").textContent = "Memuatkan senarai fail...";
+  el("fileList").replaceChildren();
+
   const { data, error } = await db
     .from("files")
-    .select("id,file_name,file_code,volume,next_number")
+    .select("id,file_name,file_code,volume,next_number,active")
     .eq("active", true)
     .order("id");
 
   if (error) {
-    el("message").textContent = error.message;
+    files = [];
+    renderFiles();
+    el("appMessage").textContent =
+      "Gagal memuatkan fail: " + error.message;
     return;
   }
 
   files = data || [];
-  el("message").textContent = files.length + " fail dijumpai";
+  el("appMessage").textContent = "";
   renderFiles();
 }
 
 function renderFiles() {
-  const search = el("search").value.toLowerCase();
+  const keyword = el("search").value.toLowerCase().trim();
+
+  const filtered = files.filter(file =>
+    String(file.file_name).toLowerCase().includes(keyword) ||
+    String(file.file_code).toLowerCase().includes(keyword)
+  );
+
+  el("fileCount").textContent =
+    filtered.length + " fail dijumpai";
+
   el("fileList").replaceChildren();
 
-  files.filter(f =>
-    (f.file_name + " " + f.file_code)
-      .toLowerCase().includes(search)
-  ).forEach(f => {
+  filtered.forEach(file => {
     const button = document.createElement("button");
     button.className = "file";
-    button.textContent = f.file_name;
-    button.onclick = () => {
-      el("fileName").textContent = f.file_name;
-      el("fileCode").value = f.file_code;
-      el("volume").value = f.volume;
-      el("nextNumber").value = f.next_number;
-      show("details");
-    };
+    button.textContent = file.file_name;
+    button.onclick = () => openFile(file.id);
     el("fileList").appendChild(button);
   });
 }
 
-el("search").oninput = renderFiles;
-el("back").onclick = () => show("dashboard");
+async function openFile(id) {
+  el("appMessage").textContent = "";
 
-el("logout").onclick = async () => {
-  await db.auth.signOut();
+  const { data, error } = await db
+    .from("files")
+    .select("*")
+    .eq("id", id)
+    .eq("active", true)
+    .single();
+
+  if (error) {
+    el("appMessage").textContent = error.message;
+    return;
+  }
+
+  selectedFile = data;
+
+  el("fileTitle").textContent = data.file_name;
+  el("fileCode").value = data.file_code;
+  el("fileVolume").value = data.volume;
+  el("nextNumber").value = data.next_number;
+  el("bookingMessage").textContent = "";
+
+  showPage("detailPage");
+}
+
+async function bookLetter() {
+  if (!selectedFile || bookingInProgress) return;
+
+  if (!confirm(
+    "Sahkan tempahan nombor surat bagi fail ini?"
+  )) return;
+
+  bookingInProgress = true;
+  el("bookBtn").disabled = true;
+  el("backBtn").disabled = true;
+  el("historyBtn").disabled = true;
+  el("logoutBtn").disabled = true;
+  el("bookBtn").textContent = "Sedang memproses...";
+
+  try {
+    const { data, error } = await db.rpc(
+      "book_letter",
+      { p_file_id: selectedFile.id }
+    );
+
+    if (error) throw error;
+
+    const booking = Array.isArray(data) ? data[0] : data;
+
+    if (!booking || booking.letter_number == null) {
+      throw new Error("Rekod pengesahan tidak diterima.");
+    }
+
+    el("confirmedNumber").textContent =
+      booking.file_code +
+      " Jld. " + booking.volume +
+      " (" + booking.letter_number + ")";
+
+    showPage("successPage");
+
+  } catch (error) {
+    el("bookingMessage").textContent =
+      "Tempahan tidak dapat disahkan. Semak Tempahan Saya sebelum mencuba lagi. " +
+      error.message;
+  } finally {
+    bookingInProgress = false;
+    el("bookBtn").disabled = false;
+    el("backBtn").disabled = false;
+    el("historyBtn").disabled = false;
+    el("logoutBtn").disabled = false;
+    el("bookBtn").textContent = "Tempah Nombor Surat";
+  }
+}
+
+async function showHistory() {
+  if (!currentUser || bookingInProgress) return;
+
+  showPage("historyPage");
+  el("historyList").textContent = "Memuatkan rekod...";
+
+  const { data, error } = await db
+    .from("bookings")
+    .select("id,file_code,volume,letter_number")
+    .eq("user_id", currentUser.id)
+    .order("id", { ascending: false });
+
+  el("historyList").replaceChildren();
+
+  if (error) {
+    el("historyList").textContent = error.message;
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    el("historyList").textContent =
+      "Tiada rekod tempahan.";
+    return;
+  }
+
+  data.forEach(booking => {
+    const record = document.createElement("div");
+    record.className = "record";
+
+    record.textContent =
+      booking.file_code +
+      " Jld. " + booking.volume +
+      " (" + booking.letter_number + ")";
+
+    el("historyList").appendChild(record);
+  });
+}
+
+async function goBack() {
+  selectedFile = null;
+  showPage("listPage");
+  await loadFiles();
+}
+
+async function logout() {
+  const { error } = await db.auth.signOut();
+
+  if (error) {
+    el("appMessage").textContent = error.message;
+    return;
+  }
+
+  currentUser = null;
+  selectedFile = null;
   files = [];
   el("fileList").replaceChildren();
-  el("message").textContent = "";
-  show("login");
-};
+  el("historyList").replaceChildren();
+  el("appPage").hidden = true;
+  el("loginPage").hidden = false;
+  el("loginMessage").textContent = "";
+}
 
-db.auth.getSession().then(({data}) => {
-  if (data.session) loadFiles();
-});
+el("loginForm").onsubmit = login;
+el("search").oninput = renderFiles;
+el("bookBtn").onclick = bookLetter;
+el("historyBtn").onclick = showHistory;
+el("logoutBtn").onclick = logout;
+el("backBtn").onclick = goBack;
+el("successBack").onclick = goBack;
+el("historyBack").onclick = goBack;
+
+async function init() {
+  const { data, error } = await db.auth.getSession();
+
+  if (!error && data.session) {
+    currentUser = data.session.user;
+    await openApp();
+  }
+}
+
+init();
+
 </script>
-
 </body>
 </html>
