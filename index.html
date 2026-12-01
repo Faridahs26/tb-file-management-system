@@ -528,9 +528,54 @@ async function showHistory() {
       (booking.letter_subject || "Tiada tajuk (rekod lama)");
 
     record.appendChild(number);
-    record.appendChild(subject);
+record.appendChild(subject);
 
-    el("historyList").appendChild(record);
+const editBtn = document.createElement("button");
+editBtn.type = "button";
+editBtn.textContent = "Edit Tajuk Surat";
+editBtn.style.marginTop = "12px";
+
+editBtn.onclick = async () => {
+  const newSubject = prompt(
+    "Pinda tajuk surat:",
+    booking.letter_subject || ""
+  );
+
+  if (newSubject === null) return;
+
+  if (!newSubject.trim()) {
+    alert("Tajuk surat wajib diisi.");
+    return;
+  }
+
+  if (!confirm("Sahkan pindaan tajuk surat?")) return;
+
+  editBtn.disabled = true;
+
+  try {
+    const { error } = await db.rpc(
+      "edit_letter_subject",
+      {
+        p_booking_id: booking.id,
+        p_new_subject: newSubject.trim()
+      }
+    );
+
+    if (error) throw error;
+
+    alert("Tajuk surat berjaya dikemas kini.");
+    await showHistory();
+
+  } catch (error) {
+    alert("Pindaan gagal: " + error.message);
+  } finally {
+    editBtn.disabled = false;
+  }
+};
+
+record.appendChild(editBtn);
+
+el("historyList").appendChild(record);
   });
 }
 
