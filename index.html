@@ -31,13 +31,27 @@ main { max-width: 1100px; margin: auto; padding: 25px; }
   box-shadow: 0 3px 15px #0000000d;
 }
 h2 { text-align: center; font-size: 20px; }
-input {
+input, textarea {
   width: 100%;
   padding: 13px;
   margin: 8px 0 16px;
   border: 1px solid #d6dce3;
   border-radius: 6px;
   font-size: 15px;
+  font-family: inherit;
+}
+input[readonly] {
+  background: #f4f6f8;
+}
+textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+.required { color: #b42318; }
+.hint {
+  font-size: 12px;
+  color: #77818e;
+  margin-top: -10px;
 }
 button {
   padding: 13px;
@@ -66,7 +80,7 @@ button:disabled { opacity: .5; cursor: wait; }
   overflow-wrap: anywhere;
 }
 .file:hover { background: #e8edf3; }
-.form-box { max-width: 420px; margin: 25px auto; }
+.form-box { max-width: 460px; margin: 25px auto; }
 .toolbar {
   display: flex;
   justify-content: flex-end;
@@ -92,6 +106,30 @@ button:disabled { opacity: .5; cursor: wait; }
   background: #f4f6f8;
   overflow-wrap: anywhere;
 }
+.record-number {
+  font-weight: bold;
+  margin-bottom: 8px;
+}
+.record-subject {
+  font-size: 14px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+.subject-box {
+  background: #f4f6f8;
+  padding: 15px;
+  border-left: 4px solid #b89b60;
+  border-radius: 6px;
+  margin: 20px 0;
+  overflow-wrap: anywhere;
+}
+#confirmedSubject {
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+#confirmedNumber {
+  overflow-wrap: anywhere;
+}
 footer {
   text-align: center;
   color: #77818e;
@@ -107,6 +145,7 @@ footer {
   .panel { padding: 16px; }
   .grid { grid-template-columns: 1fr; }
   h1 { font-size: 20px; }
+  input, textarea { font-size: 16px; }
 }
 </style>
 </head>
@@ -125,11 +164,15 @@ footer {
 <section id="loginPage" class="panel form-box">
   <h2>Log Masuk</h2>
   <form id="loginForm">
-    <label>Emel</label>
+    <label for="email">Emel</label>
     <input id="email" type="email" required autocomplete="username">
-    <label>Kata Laluan</label>
+
+    <label for="password">Kata Laluan</label>
     <input id="password" type="password" required autocomplete="current-password">
-    <button id="loginBtn" class="full" type="submit">Log Masuk</button>
+
+    <button id="loginBtn" class="full" type="submit">
+      Log Masuk
+    </button>
   </form>
   <div id="loginMessage" class="message"></div>
 </section>
@@ -151,32 +194,60 @@ footer {
   <div id="detailPage" class="panel form-box" hidden>
     <h2 id="fileTitle"></h2>
 
-    <label>Asas No. Fail</label>
+    <label for="fileCode">Asas No. Fail</label>
     <input id="fileCode" readonly>
 
-    <label>Jilid (Jld.) Terkini</label>
+    <label for="fileVolume">Jilid (Jld.) Terkini</label>
     <input id="fileVolume" readonly>
 
-    <label>No. Surat Seterusnya</label>
+    <label for="nextNumber">No. Surat Seterusnya</label>
     <input id="nextNumber" readonly>
 
-    <button id="bookBtn" class="full gold">
-      Tempah Nombor Surat
-    </button>
+    <form id="bookingForm">
+
+      <label for="letterSubject">
+        Tajuk Surat <span class="required">*</span>
+      </label>
+
+      <textarea
+        id="letterSubject"
+        placeholder="Masukkan tajuk surat..."
+        maxlength="500"
+        required
+      ></textarea>
+
+      <p class="hint">
+        * Wajib diisi. Jangan masukkan maklumat pesakit atau maklumat sulit.
+      </p>
+
+      <button id="bookBtn" class="full gold" type="submit">
+        Tempah Nombor Surat
+      </button>
+
+    </form>
 
     <button id="backBtn" class="full">
       Kembali ke Senarai Fail
     </button>
+
     <div id="bookingMessage" class="message"></div>
   </div>
 
   <div id="successPage" class="panel form-box" hidden>
     <h2>✓ TEMPAHAN BERJAYA</h2>
+
     <p style="text-align:center">Nombor surat anda:</p>
     <h2 id="confirmedNumber"></h2>
+
+    <div class="subject-box">
+      <strong>Tajuk Surat</strong>
+      <p id="confirmedSubject"></p>
+    </div>
+
     <p style="text-align:center">
       Sila gunakan nombor surat yang telah disahkan.
     </p>
+
     <button id="successBack" class="full">
       Kembali ke Senarai Fail
     </button>
@@ -304,6 +375,8 @@ function renderFiles() {
 }
 
 async function openFile(id) {
+  if (bookingInProgress) return;
+
   el("appMessage").textContent = "";
 
   const { data, error } = await db
@@ -324,43 +397,71 @@ async function openFile(id) {
   el("fileCode").value = data.file_code;
   el("fileVolume").value = data.volume;
   el("nextNumber").value = data.next_number;
+  el("letterSubject").value = "";
   el("bookingMessage").textContent = "";
 
   showPage("detailPage");
 }
 
-async function bookLetter() {
+async function bookLetter(event) {
+  event.preventDefault();
+
   if (!selectedFile || bookingInProgress) return;
 
+  const subject = el("letterSubject").value.trim();
+
+  if (!subject) {
+    el("bookingMessage").textContent =
+      "Sila masukkan tajuk surat.";
+    el("letterSubject").focus();
+    return;
+  }
+
+  if (subject.length > 500) {
+    el("bookingMessage").textContent =
+      "Tajuk surat tidak boleh melebihi 500 aksara.";
+    return;
+  }
+
   if (!confirm(
-    "Sahkan tempahan nombor surat bagi fail ini?"
+    "Sahkan tempahan nombor surat bagi fail ini?\n\n" +
+    "Tajuk Surat:\n" + subject
   )) return;
 
   bookingInProgress = true;
+  el("bookingMessage").textContent = "";
   el("bookBtn").disabled = true;
   el("backBtn").disabled = true;
   el("historyBtn").disabled = true;
   el("logoutBtn").disabled = true;
+  el("letterSubject").disabled = true;
   el("bookBtn").textContent = "Sedang memproses...";
 
   try {
     const { data, error } = await db.rpc(
       "book_letter",
-      { p_file_id: selectedFile.id }
+      {
+        p_file_id: selectedFile.id,
+        p_letter_subject: subject
+      }
     );
 
     if (error) throw error;
 
     const booking = Array.isArray(data) ? data[0] : data;
 
-    if (!booking || booking.letter_number == null) {
-      throw new Error("Rekod pengesahan tidak diterima.");
+    if (!booking || booking.letter_number == null ||
+        booking.letter_subject !== subject) {
+      throw new Error("Rekod pengesahan tidak lengkap.");
     }
 
     el("confirmedNumber").textContent =
       booking.file_code +
       " Jld. " + booking.volume +
       " (" + booking.letter_number + ")";
+
+    el("confirmedSubject").textContent =
+      booking.letter_subject;
 
     showPage("successPage");
 
@@ -374,6 +475,7 @@ async function bookLetter() {
     el("backBtn").disabled = false;
     el("historyBtn").disabled = false;
     el("logoutBtn").disabled = false;
+    el("letterSubject").disabled = false;
     el("bookBtn").textContent = "Tempah Nombor Surat";
   }
 }
@@ -386,7 +488,7 @@ async function showHistory() {
 
   const { data, error } = await db
     .from("bookings")
-    .select("id,file_code,volume,letter_number")
+    .select("id,file_code,volume,letter_number,letter_subject")
     .eq("user_id", currentUser.id)
     .order("id", { ascending: false });
 
@@ -407,10 +509,23 @@ async function showHistory() {
     const record = document.createElement("div");
     record.className = "record";
 
-    record.textContent =
+    const number = document.createElement("div");
+    number.className = "record-number";
+
+    number.textContent =
       booking.file_code +
       " Jld. " + booking.volume +
       " (" + booking.letter_number + ")";
+
+    const subject = document.createElement("div");
+    subject.className = "record-subject";
+
+    subject.textContent =
+      "Tajuk Surat: " +
+      (booking.letter_subject || "Tiada tajuk (rekod lama)");
+
+    record.appendChild(number);
+    record.appendChild(subject);
 
     el("historyList").appendChild(record);
   });
@@ -418,6 +533,9 @@ async function showHistory() {
 
 async function goBack() {
   selectedFile = null;
+  el("letterSubject").value = "";
+  el("confirmedSubject").textContent = "";
+  el("confirmedNumber").textContent = "";
   showPage("listPage");
   await loadFiles();
 }
@@ -433,8 +551,16 @@ async function logout() {
   currentUser = null;
   selectedFile = null;
   files = [];
+
   el("fileList").replaceChildren();
   el("historyList").replaceChildren();
+  el("letterSubject").value = "";
+  el("confirmedSubject").textContent = "";
+  el("confirmedNumber").textContent = "";
+  el("bookingMessage").textContent = "";
+  el("appMessage").textContent = "";
+  el("search").value = "";
+
   el("appPage").hidden = true;
   el("loginPage").hidden = false;
   el("loginMessage").textContent = "";
@@ -442,7 +568,7 @@ async function logout() {
 
 el("loginForm").onsubmit = login;
 el("search").oninput = renderFiles;
-el("bookBtn").onclick = bookLetter;
+el("bookingForm").onsubmit = bookLetter;
 el("historyBtn").onclick = showHistory;
 el("logoutBtn").onclick = logout;
 el("backBtn").onclick = goBack;
@@ -459,6 +585,10 @@ async function init() {
 }
 
 init();
+
+</script>
+</body>
+</html>
 
 </script>
 </body>
